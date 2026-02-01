@@ -25,7 +25,7 @@ set(EXTERNAL_LIBS ${G2O_LIBRARIES})
 find_package(ament_cmake_auto REQUIRED)
 find_package(OpenCV REQUIRED)
 find_package(TBB REQUIRED COMPONENTS tbb)
-find_package(G2O REQUIRED)
+#find_package(G2O REQUIRED)
 find_package(fmt REQUIRED)
 find_package(Sophus REQUIRED)
 ament_auto_find_build_dependencies()
@@ -40,20 +40,20 @@ ament_auto_add_library(${PROJECT_NAME} SHARED
 
 target_include_directories(${PROJECT_NAME} PUBLIC
 ${OpenCV_INCLUDE_DIRS}
-${G2O_INCLUDE_DIRS}
+#${G2O_INCLUDE_DIRS}
+/usr/local/include    
 ${Sophus_INCLUDE_DIRS}
 ${EIGEN3_INCLUDE_DIRS}
 )
 
 target_link_libraries(${PROJECT_NAME}
 ${OpenCV_LIBS}
-g2o_core
-g2o_stuff
-g2o_solver_csparse
-g2o_types_sba
-g2o_types_slam3d
-g2o_solver_dense
-fmt::fmt
+/usr/local/lib/libg2o_core.so
+/usr/local/lib/libg2o_stuff.so
+/usr/local/lib/libg2o_solver_csparse.so
+/usr/local/lib/libg2o_types_sba.so
+/usr/local/lib/libg2o_types_slam3d.so
+/usr/local/lib/libg2o_solver_dense.so
 tbb
 )
 
