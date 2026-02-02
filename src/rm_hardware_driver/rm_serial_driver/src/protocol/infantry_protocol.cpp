@@ -24,6 +24,9 @@ ProtocolInfantry::ProtocolInfantry(std::string_view port_name, bool enable_data_
 
 void ProtocolInfantry::send(const rm_interfaces::msg::GimbalCmd &data) {
   FixedPacket<16> packet;
+  // 显式填充头尾
+  packet.loadData<unsigned char>(0xFF, 0);   // Index 0: Header
+  packet.loadData<unsigned char>(0x0D, 15);  // Index 15: Tail
   packet.loadData<unsigned char>(data.fire_advice ? FireState::Fire : FireState::NotFire, 1);
   packet.loadData<float>(static_cast<float>(data.pitch), 2);
   packet.loadData<float>(static_cast<float>(data.yaw), 6);
