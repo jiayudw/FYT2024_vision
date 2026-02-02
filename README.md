@@ -19,9 +19,11 @@
 ├── rm_hardware_driver
 │   ├── livox_ros_driver2 (*Livox激光雷达驱动)
 │   │
-│   ├── rm_camera_driver (相机驱动)
+│   ├── rm_camera_driver (daheng相机驱动)
 │   │
 │   └── rm_serial_driver (串口驱动)
+│   │
+│   └── ros2_hik_camera (hik相机驱动) 
 │
 ├── rm_auto_aim (自瞄算法)
 │
