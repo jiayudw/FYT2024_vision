@@ -14,7 +14,7 @@
 // limitations under the License.
 
 #include "rm_serial_driver/serial_driver_node.hpp"
-
+#include <unordered_set>
 #include <tf2/LinearMath/Matrix3x3.h>
 // std
 #include <chrono>
@@ -138,20 +138,30 @@ void SerialDriverNode::listenLoop() {
 }
 
 void SerialDriverNode::setMode(SetModeClient &client, const uint8_t mode) {
-  using namespace std::chrono_literals;
+  // using namespace std::chrono_literals;
 
-  std::string service_name = client.ptr->get_service_name();
-  // Wait for service
-  while (!client.ptr->wait_for_service(1s)) {
-    if (!rclcpp::ok()) {
-      FYT_ERROR(
-        "serial_driver", "Interrupted while waiting for the service {}. Exiting.", service_name);
-      return;
-    }
-    FYT_INFO("serial_driver", "Service {} not available, waiting again...", service_name);
-  }
+  // std::string service_name = client.ptr->get_service_name();
+  // // Wait for service
+  // while (!client.ptr->wait_for_service(1s)) {
+  //   if (!rclcpp::ok()) {
+  //     FYT_ERROR(
+  //       "serial_driver", "Interrupted while waiting for the service {}. Exiting.", service_name);
+  //     return;
+  //   }
+  //   FYT_INFO("serial_driver", "Service {} not available, waiting again...", service_name);
+  // }
   if (!client.ptr->service_is_ready()) {
-    FYT_WARN("serial_driver", "Service: {} is not available!", service_name);
+    // 使用静态 set 记录已经报错过的服务名，避免重复刷屏
+    // 注意：这里需要考虑线程安全，但在单线程 listenLoop 中是安全的
+    static std::unordered_set<std::string> warned_services;
+    std::string service_name = client.ptr->get_service_name();
+
+    if (warned_services.find(service_name) == warned_services.end()) {
+        RCLCPP_WARN(this->get_logger(), 
+            "Service %s not ready, skipping mode switch request (mode: %d). This warning will be suppressed.", 
+            service_name.c_str(), mode);
+        warned_services.insert(service_name);
+    }
     return;
   }
   // Send request
@@ -162,8 +172,19 @@ void SerialDriverNode::setMode(SetModeClient &client, const uint8_t mode) {
   auto result = client.ptr->async_send_request(
     req, [mode, &client](rclcpp::Client<rm_interfaces::srv::SetMode>::SharedFuture result) {
       client.on_waiting.store(false);
-      if (result.get()->success) {
-        client.mode.store(mode);
+      try {
+        // 检查调用结果
+        auto response = result.get();
+        if (response->success) {
+          // 只有对方明确回复 success，才更新本地记录的 mode
+          client.mode.store(mode);
+          // 可以加一行日志方便调试
+          // FYT_INFO("serial_driver", "Successfully switched to mode %d", mode);
+        } else {
+          FYT_WARN("serial_driver", "Service rejected mode switch to %d", mode);
+        }
+      } catch (const std::exception &e) {
+        FYT_ERROR("serial_driver", "Service call failed: %s", e.what());
       }
     });
 }
