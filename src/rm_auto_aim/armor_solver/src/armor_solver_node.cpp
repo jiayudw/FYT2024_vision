@@ -167,14 +167,29 @@ void ArmorSolverNode::timerCallback() {
 
   // Init message
   rm_interfaces::msg::GimbalCmd control_msg;
+  
+  // 1. 获取当前云台在世界坐标系下的姿态
+  double cur_roll = 0, cur_pitch = 0, cur_yaw = 0;
+  try {
+    auto gimbal_tf = tf2_buffer_->lookupTransform(target_frame_, "gimbal_link", tf2::TimePointZero);
+    tf2::Quaternion tf_q;
+    tf2::fromMsg(gimbal_tf.transform.rotation, tf_q);
+    tf2::Matrix3x3(tf_q).getRPY(cur_roll, cur_pitch, cur_yaw);
+    
+    // Pitch 取反了
+    cur_pitch = -cur_pitch; 
+  } catch (tf2::TransformException &ex) {
+    // 如果获取不到 TF，就什么都不发，避免乱转
+    return;
+  }
 
-  // If target never detected
+  // If target never detected (起步阶段)
   if (armor_target_.header.frame_id.empty()) {
+    control_msg.yaw = cur_yaw * 180 / M_PI;     // 设置为当前角度
+    control_msg.pitch = cur_pitch * 180 / M_PI; // 设置为当前角度
     control_msg.yaw_diff = 0;
     control_msg.pitch_diff = 0;
-    control_msg.distance = -1;
-    control_msg.pitch = 0;
-    control_msg.yaw = 0;
+    control_msg.distance = -1.0;     
     control_msg.fire_advice = false;
     gimbal_pub_->publish(control_msg);
     return;
@@ -185,15 +200,23 @@ void ArmorSolverNode::timerCallback() {
       control_msg = solver_->solve(armor_target_, this->now(), tf2_buffer_);
     } catch (...) {
       FYT_ERROR("armor_solver", "Something went wrong in solver!");
+      // 异常时保持当前位置
+      control_msg.yaw = cur_yaw * 180 / M_PI;
+      control_msg.pitch = cur_pitch * 180 / M_PI;
       control_msg.yaw_diff = 0;
       control_msg.pitch_diff = 0;
-      control_msg.distance = -1;
+      control_msg.distance = -1.0;
       control_msg.fire_advice = false;
     }
   } else {
+    // 丢失目标时：发送当前角度作为目标角度
+    control_msg.yaw = cur_yaw * 180 / M_PI;
+    control_msg.pitch = cur_pitch * 180 / M_PI;
     control_msg.yaw_diff = 0;
     control_msg.pitch_diff = 0;
-    control_msg.distance = -1;
+    
+    control_msg.distance = -1.0; 
+    
     control_msg.fire_advice = false;
   }
   gimbal_pub_->publish(control_msg);
@@ -202,6 +225,7 @@ void ArmorSolverNode::timerCallback() {
     publishMarkers(armor_target_, control_msg);
   }
 }
+
 
 void ArmorSolverNode::initMarkers() noexcept {
   // Visualization Marker Publisher
