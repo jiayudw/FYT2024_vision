@@ -28,7 +28,7 @@ public:
   virtual ~TrajectoryCompensator() = default;
 
   // Compensate the trajectory of the bullet, return the pitch increment
-  bool compensate(const Eigen::Vector3d &target_position, double &pitch) const noexcept;
+  virtual bool compensate(const Eigen::Vector3d &target_position, double &pitch) const noexcept;
 
   virtual double getFlyingTime(const Eigen::Vector3d &target_position) const noexcept = 0;
 
@@ -62,6 +62,24 @@ public:
 protected:
   double calculateTrajectory(const double x, const double angle) const noexcept override;
 };
+
+
+// 【新增】：HeroCompensator 专门针对 42mm 大弹丸使用牛顿迭代法
+class HeroCompensator : public TrajectoryCompensator {
+public:
+  // 重写 compensate 走华科的牛顿迭代
+  bool compensate(const Eigen::Vector3d &target_position, double &pitch) const noexcept override;
+  
+  // 重写包含极大风阻的飞行时间
+  double getFlyingTime(const Eigen::Vector3d &target_position) const noexcept override;
+
+protected:
+  // 因为直接重写了 compensate，这里随便返回个0即可，仅为了实现纯虚函数
+  double calculateTrajectory(const double x, const double angle) const noexcept override {
+      return 0.0;
+  }
+};
+
 
 // Factory class for trajectory compensator
 class CompensatorFactory {

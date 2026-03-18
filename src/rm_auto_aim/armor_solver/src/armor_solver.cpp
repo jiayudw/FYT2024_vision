@@ -118,6 +118,10 @@ rm_interfaces::msg::GimbalCmd Solver::solve(const rm_interfaces::msg::Target &ta
   gimbal_cmd.header = target.header;
   gimbal_cmd.distance = distance;
   gimbal_cmd.fire_advice = isOnTarget(rpy_[2], rpy_[1], yaw, pitch, distance);
+// // 修改为:
+// bool is_on_target = isOnTarget(rpy_[2], rpy_[1], yaw, pitch, distance);
+// // 8米以内才允许开火
+// gimbal_cmd.fire_advice = (distance <= 8.0) && is_on_target;
 
   switch (state) {
     case TRACKING_ARMOR: {

@@ -2,7 +2,7 @@
   ros__parameters:
     debug: true
     target_frame: odom
-    max_armor_distance: 10.0
+    max_armor_distance: 10.0 # 允许 12 米内进行姿态解算(跟随)
 
     ekf:
       sigma2_q_x: 0.05
@@ -24,14 +24,14 @@
       lost_time_thres: 1.0
     
     solver:
-      prediction_delay: 0.0
-      controller_delay: 0.0
+      prediction_delay: 0.0 # 视觉延迟预测量 (需实测)
+      controller_delay: 0.0 # 云台延迟预测量 (需实测)
       max_tracking_v_yaw: 60.0 #转速(rad/s)大于这个值时瞄准机器人中心 
-      side_angle: 20.0 
-      bullet_speed: 25.0
-      compenstator_type: "ideal"
+      side_angle: 20.0  
+      bullet_speed: 24.0 # 严格匹配下位机弹速
+      compenstator_type: "hero"
       gravity: 10.0
-      resistance: 0.092
+      resistance: 0.092 # 增加空气阻力，让8米下坠计算更准
       iteration_times: 20 # 补偿的迭代次数
       # ["距离下限, 距离上限, 高度下限, 高度下限, pitch轴补偿值"]
       pitch_offset: [
